@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>hubOS · ARM64 Smart-Home Microkernel</title>
+  <meta name="description" content="hubOS is a local-first smart-home OS built from scratch in #![no_std] Rust for ARM64." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="hubOS · ARM64 Smart-Home Microkernel" />
+  <meta property="og:description" content="A local-first smart-home OS built from scratch in #![no_std] Rust for ARM64 with zero external crates." />
+  <meta property="og:image" content="assets/shot-day-home.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --surface: #ffffff;
+      --border: rgba(15, 23, 42, 0.1);
+      --ink: #111827;
+      --muted: #4b5563;
+      --subtle: #57606f;
+      --accent: #0f766e;
+      --term-bg: #111827;
+      --term-ink: #e5e7eb;
+    }
+
+    html[data-theme="night"] {
+      --bg: #0f141c;
+      --surface: #161d28;
+      --border: rgba(148, 163, 184, 0.18);
+      --ink: #f3f4f6;
+      --muted: #cbd5e1;
+      --subtle: #94a3b8;
+      --accent: #2dd4bf;
+      --term-bg: #090d14;
+      --term-ink: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 15.5px;
+      line-height: 1.65;
+    }
+    code, pre, .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+    :is(a, button):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 36px 22px 56px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      color: var(--ink);
+    }
+    .logo svg {
+      height: 24px;
+      width: auto;
+      display: block;
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .theme-btn:hover { border-color: var(--accent); }
+
+    /* Intro */
+    .intro { padding: 34px 0 26px; }
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(24px, 3.6vw, 31px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-weight: 600;
+    }
+    .intro p {
+      margin: 0 0 12px;
+      color: var(--muted);
+    }
+    .meta {
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--subtle);
+    }
+
+    /* Sections */
+    section {
+      padding: 26px 0;
+      border-top: 1px solid var(--border);
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    p.note {
+      margin: 0 0 14px;
+      font-size: 14px;
+      color: var(--subtle);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 5px 11px;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--accent);
+      font-weight: 500;
+    }
+    @media (max-width: 720px), (pointer: coarse) {
+      .theme-btn,
+      .tab {
+        min-height: 44px;
+        padding: 10px 14px;
+        display: inline-flex;
+        align-items: center;
+      }
+    }
+
+    /* Screenshot */
+    .frame {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+    }
+    .frame a { display: block; }
+    .frame img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+    .caption {
+      margin-top: 9px;
+      font-size: 13px;
+      color: var(--subtle);
+    }
+
+    /* UART Log */
+    .log-box {
+      background: var(--term-bg);
+      color: var(--term-ink);
+      border-radius: 10px;
+      padding: 15px 17px;
+      overflow-x: auto;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .log-box pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .dim { color: #94a3b8; }
+    .ok { color: #34d399; }
+
+    /* Plain Lists */
+    ul.plain {
+      margin: 0;
+      padding-left: 19px;
+      color: var(--muted);
+    }
+    ul.plain li {
+      margin-bottom: 7px;
+      font-size: 14.5px;
+    }
+    ul.plain strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Two-column list area */
+    .cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+    @media (max-width: 720px) {
+      .cols { grid-template-columns: 1fr; gap: 22px; }
+    }
+
+    footer {
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+  <script>
+    try {
+      const saved = localStorage.getItem("hubos-site-theme");
+      if (saved === "night" || saved === "day") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    } catch (_) {}
+  </script>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-label="hubOS">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="48 194 398 112" fill="currentColor" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+          <g transform="matrix(0.367918,0,0,0.367918,44.870013,164.58582)">
+            <text x="25.346px" y="350.23px" style="font-family:'Plus Jakarta Sans','Google Sans','Inter',system-ui,-apple-system,sans-serif;font-weight:500;font-size:336.145px;">hub</text>
+            <g transform="matrix(336.144802,0,0,336.144802,603.850826,350.230415)">
+              <path d="M0.419,0.016c-0.053,0 -0.103,-0.01 -0.149,-0.029c-0.046,-0.019 -0.085,-0.046 -0.119,-0.08c-0.034,-0.034 -0.06,-0.074 -0.079,-0.119c-0.019,-0.045 -0.028,-0.094 -0.028,-0.146c0,-0.052 0.009,-0.101 0.028,-0.146c0.019,-0.045 0.045,-0.085 0.079,-0.12c0.034,-0.034 0.073,-0.061 0.119,-0.08c0.046,-0.019 0.095,-0.028 0.149,-0.028c0.053,0 0.103,0.009 0.148,0.028c0.045,0.019 0.085,0.046 0.119,0.08c0.034,0.034 0.06,0.074 0.079,0.119c0.019,0.045 0.028,0.094 0.028,0.146c0,0.052 -0.009,0.101 -0.028,0.146c-0.019,0.045 -0.045,0.085 -0.079,0.119c-0.034,0.034 -0.074,0.061 -0.119,0.08c-0.045,0.019 -0.095,0.028 -0.148,0.028Zm0,-0.128c0.045,0 0.085,-0.01 0.121,-0.031c0.036,-0.021 0.065,-0.049 0.086,-0.086c0.021,-0.037 0.032,-0.08 0.032,-0.129c0,-0.049 -0.011,-0.092 -0.032,-0.129c-0.021,-0.037 -0.05,-0.065 -0.086,-0.086c-0.036,-0.021 -0.076,-0.031 -0.121,-0.031c-0.044,0 -0.084,0.01 -0.12,0.031c-0.036,0.021 -0.065,0.049 -0.086,0.086c-0.021,0.037 -0.032,0.08 -0.032,0.129c-0,0.049 0.011,0.092 0.032,0.129c0.021,0.037 0.05,0.066 0.086,0.086c0.036,0.021 0.076,0.031 0.12,0.031Z" style="fill-rule:nonzero;"/>
+            </g>
+            <g transform="matrix(336.144802,0,0,336.144802,882.178721,350.230415)">
+              <path d="M0.297,0.016c-0.041,0 -0.079,-0.008 -0.114,-0.023c-0.036,-0.015 -0.067,-0.038 -0.093,-0.069c-0.026,-0.03 -0.046,-0.067 -0.059,-0.111l0.127,-0.05c0.009,0.035 0.026,0.065 0.049,0.089c0.023,0.024 0.054,0.036 0.092,0.036c0.019,0 0.036,-0.003 0.053,-0.009c0.017,-0.006 0.03,-0.016 0.04,-0.028c0.01,-0.013 0.016,-0.028 0.016,-0.047c0,-0.018 -0.004,-0.034 -0.013,-0.046c-0.009,-0.013 -0.023,-0.025 -0.043,-0.037c-0.02,-0.012 -0.048,-0.024 -0.083,-0.036l-0.044,-0.016c-0.019,-0.007 -0.039,-0.016 -0.058,-0.027c-0.02,-0.011 -0.038,-0.025 -0.054,-0.041c-0.016,-0.016 -0.029,-0.035 -0.039,-0.056c-0.01,-0.021 -0.015,-0.046 -0.015,-0.073c0,-0.037 0.01,-0.071 0.029,-0.102c0.019,-0.03 0.046,-0.054 0.081,-0.072c0.035,-0.018 0.075,-0.027 0.121,-0.027c0.048,0 0.088,0.008 0.119,0.024c0.031,0.016 0.056,0.036 0.073,0.059c0.018,0.023 0.03,0.046 0.038,0.068l-0.119,0.05c-0.004,-0.013 -0.011,-0.026 -0.02,-0.038c-0.009,-0.012 -0.021,-0.022 -0.036,-0.029c-0.015,-0.007 -0.032,-0.011 -0.053,-0.011c-0.019,0 -0.037,0.003 -0.052,0.009c-0.015,0.006 -0.027,0.015 -0.036,0.026c-0.009,0.011 -0.013,0.024 -0.013,0.038c-0,0.021 0.009,0.04 0.027,0.055c0.018,0.015 0.048,0.03 0.088,0.043l0.045,0.015c0.025,0.009 0.049,0.019 0.072,0.03c0.023,0.012 0.044,0.026 0.061,0.043c0.018,0.017 0.032,0.038 0.042,0.062c0.01,0.024 0.016,0.053 0.016,0.086c0,0.037 -0.007,0.069 -0.022,0.096c-0.015,0.027 -0.034,0.05 -0.058,0.067c-0.024,0.017 -0.051,0.03 -0.08,0.039c-0.029,0.009 -0.057,0.013 -0.086,0.013Z" style="fill-rule:nonzero;"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle day and night theme" aria-pressed="false">Night</button>
+    </header>
+
+    <main>
+      <div class="intro">
+        <h1>A local-first smart-home OS built from scratch for ARM64.</h1>
+        <p>
+          Most smart-home hubs depend on cloud accounts, paid subscriptions, or heavy Linux stacks.
+          I'm building <strong>hubOS</strong> so anyone can turn an affordable ARM64 board into a
+          fast, offline smart-home controller. I also want other students to read and learn from a
+          complete bare-metal OS written in <span class="mono">#![no_std]</span> Rust with zero
+          external crates.
+        </p>
+        <p>
+          <strong>hubOS v2.3.0</strong> runs in QEMU on <span class="mono">raspi3b</span> and
+          <span class="mono">virt</span>, and hasn't booted on physical hardware yet. Once I finish
+          the software stack, I plan to bring it up on real ARM64 boards and publish the flashable
+          images, hardware setup notes, and source code for free.
+        </p>
+        <div class="meta">Built by Maliq (<a href="https://github.com/mxl1qr">@mxl1qr</a>), a student in Indonesia.</div>
+      </div>
+
+      <section>
+        <h2>Screenshots (v2.3.0)</h2>
+        <p class="note">Unedited <span class="mono">1280×800</span> captures dumped over QMP from QEMU <span class="mono">raspi3b</span>.</p>
+        <div class="tabs" role="tablist" aria-label="Screenshots">
+          <button class="tab active" type="button" role="tab" aria-selected="true" data-shot="day">Day</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-shot="night">Night</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-shot="settings">Settings</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-shot="ecosystems">Ecosystems</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-shot="ota">OTA Modal</button>
+        </div>
+        <div class="frame">
+          <a id="shotLink" href="assets/shot-day-home.png" target="_blank" rel="noopener" title="Open full-resolution screenshot">
+            <img id="shotImg" src="assets/shot-day-home.png" alt="hubOS v2.3.0 Day theme home screen on QEMU raspi3b" width="1280" height="800" />
+          </a>
+        </div>
+        <div class="caption" id="shotCap">Living Room view in Day theme.</div>
+      </section>
+
+      <section>
+        <h2>Boot logs</h2>
+        <p class="note">Captured from live QEMU runs of the same <span class="mono">v2.3.0</span> codebase across two BSP targets.</p>
+        <div class="tabs" role="tablist" aria-label="UART logs">
+          <button class="tab active" type="button" role="tab" aria-selected="true" data-board="raspi3b">raspi3b (BCM2837)</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-board="virt">virt (FDT / GICv2 / VirtIO)</button>
+        </div>
+        <div class="log-box">
+          <pre id="uartLog"><span class="dim">[188ms]</span> [hubos-arm64] booting v2.3.0 aarch64 microkernel (EL1, board=Raspberry Pi 3B (BCM2837), dtb=0x0)
+<span class="dim">[315ms]</span> [hubos-arm64] self-test: <span class="ok">el=1 mmu=true irq=true hal=true bsp=true dtb=true alloc=true heap=true elf=true el0_svc=true hubfs=true hubfs_v2=true net_arp=true tcp_loop=true cluster=true mqtt=true ha_disc=true bus=true cap=true ipc=true port=true dirty_rect=true ui_hit=true ota_ab=true wdog=true persist=true sched=true tcb=true preempt=true preempt_ticks=3/3 ctrl=true gpio=true wifi=true audio=true input=true hid=true tablet=true kbd=true syscalls=10 boot_ms=171</span>
+<span class="dim">[315ms]</span> [hubos-arm64] clock_sync_loader: 09:00:00
+<span class="dim">[7481ms]</span> [hubos-arm64] ui ready v2.3.0 (render_ms=7142, views=5, services=9, wifi=HomeMesh-5G, mic_muted=false)
+<span class="dim">[12796ms]</span> [hubos-arm64] theme -&gt; Night (HubFS gen=3)
+<span class="dim">[21934ms]</span> [hubos-arm64] ui: settings_tab=3 (Ecosystems)</pre>
+        </div>
+      </section>
+
+      <section>
+        <div class="cols">
+          <div>
+            <h2>Working now (v2.3.0)</h2>
+            <ul class="plain">
+              <li><strong>Kernel:</strong> EL2-to-EL1 boot, W^X MMU, 60 Hz timer IRQ, preemptive scheduler, ELF64 loader, 10 EL0 syscalls.</li>
+              <li><strong>Portability:</strong> Board traits in <span class="mono">src/hal.rs</span>, FDT (<span class="mono">x0</span>) parser, and BSPs for <span class="mono">raspi3b</span> and <span class="mono">virt</span> (VirtIO-GPU/Input/Blk).</li>
+              <li><strong>Storage &amp; OTA:</strong> Multi-sector CRC32 store (HubFS v2), A/B rollback metadata, and GitHub Releases OTA over UART.</li>
+              <li><strong>Networking &amp; MQTT:</strong> Zero-alloc Ethernet II, ARP, IPv4, ICMP, UDP, DHCP, minimal TCP, mDNS (<span class="mono">hubos.local</span>), and <span class="mono">#![no_std]</span> MQTT 3.1.1 client (<span class="mono">src/proto/mqtt.rs</span>).</li>
+              <li><strong>Smart-home &amp; Bridge:</strong> 7 Matter/ZCL clusters, 17-entity Home Assistant auto-discovery (<span class="mono">src/proto/ha_discovery.rs</span>), Settings Ecosystems UI, and zero-dep <span class="mono">hubos-bridge.py</span> (Home Assistant, Tuya, Google Home, SmartThings).</li>
+              <li><strong>UI:</strong> 7-module compositor (<span class="mono">src/ui/</span>), Day/Night/Auto themes, USB HID tablet/keyboard, and audio chimes via host bridge.</li>
+            </ul>
+          </div>
+          <div>
+            <h2>Next</h2>
+            <ul class="plain">
+              <li><strong>v2.4:</strong> Interactive routine editor (<span class="mono">+ New Rule</span> modal for time, sensor, and ecosystem triggers persisted in HubFS v2).</li>
+              <li><strong>v2.5:</strong> Responsive layouts for smaller wide, square (<span class="mono">720×720</span>), and portrait displays.</li>
+              <li><strong>v2.6:</strong> On-device SHA-256 + Ed25519 OTA verification and local PIN elevation for admin actions.</li>
+              <li><strong>v2.8:</strong> Stress and soak testing across both QEMU targets before selecting test hardware.</li>
+              <li><strong>v2.9–v3.0:</strong> Real ARM64 board bring-up (SD/EMMC, touchscreen, audio, Ethernet) and public release.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Non-profit &amp; hardware funding</h2>
+        <p class="note" style="margin:0;color:var(--muted);">
+          hubOS is a non-profit, open-source (<span class="mono">MPL-2.0</span>) student project
+          with no subscriptions or commercial plans. Any fiscal sponsorship or donations will pay
+          only for real bring-up hardware (ARM64 boards, displays, SD/eMMC storage, and cables) so
+          I can test and publish free images and setup guides.
+        </p>
+      </section>
+
+      <section>
+        <h2>Source code</h2>
+        <p class="note" style="margin:0;color:var(--muted);">
+          I'm keeping the main repository (<span class="mono">mxl1qr/hubos-arm64</span>) private
+          while the pre-v3.0 architecture is still moving around, and I plan to open it alongside
+          the v3.0 release and hardware bring-up guide. If you're reviewing this project, I'd be
+          happy to share read-only access or show a quick live QEMU walkthrough. Reach out via the
+          email in my application (or on GitHub <a href="https://github.com/mxl1qr">@mxl1qr</a>).
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <span>hubOS · v2.3.0</span>
+      <span>Updated Dec 2026</span>
+    </footer>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const themeBtn = document.getElementById("themeBtn");
+    function setTheme(t) {
+      root.setAttribute("data-theme", t);
+      themeBtn.textContent = t === "night" ? "Day" : "Night";
+      themeBtn.setAttribute("aria-pressed", t === "night" ? "true" : "false");
+      try { localStorage.setItem("hubos-site-theme", t); } catch (_) {}
+    }
+    const initialTheme = root.getAttribute("data-theme") === "night" ? "night" : "day";
+    themeBtn.textContent = initialTheme === "night" ? "Day" : "Night";
+    themeBtn.setAttribute("aria-pressed", initialTheme === "night" ? "true" : "false");
+    themeBtn.addEventListener("click", () => {
+      setTheme(root.getAttribute("data-theme") === "night" ? "day" : "night");
+    });
+
+    const shots = {
+      day: {
+        src: "assets/shot-day-home.png",
+        alt: "hubOS v2.3.0 Day theme home screen on QEMU raspi3b",
+        cap: "Living Room view in Day theme."
+      },
+      night: {
+        src: "assets/shot-night-home.png",
+        alt: "hubOS v2.3.0 Night theme home screen on QEMU raspi3b",
+        cap: "Living Room view in Night theme."
+      },
+      settings: {
+        src: "assets/shot-settings.png",
+        alt: "hubOS v2.3.0 Settings screen on QEMU raspi3b",
+        cap: "Settings view showing theme, placement, and build info."
+      },
+      ecosystems: {
+        src: "assets/shot-ecosystems.png",
+        alt: "hubOS v2.3.0 Settings Ecosystems view on QEMU raspi3b",
+        cap: "Settings Ecosystems tab showing MQTT 3.1.1 broker config and companion bridge status."
+      },
+      ota: {
+        src: "assets/shot-ota.png",
+        alt: "hubOS v2.3.0 A/B OTA modal on QEMU raspi3b",
+        cap: "A/B OTA modal (offline simulation UI; I plan to add on-device SHA-256 and Ed25519 verification in v2.6)."
+      }
+    };
+    const shotImg = document.getElementById("shotImg");
+    const shotLink = document.getElementById("shotLink");
+    const shotCap = document.getElementById("shotCap");
+    document.querySelectorAll("[data-shot]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const s = shots[btn.getAttribute("data-shot")];
+        if (!s) return;
+        document.querySelectorAll("[data-shot]").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        shotImg.src = s.src;
+        shotImg.alt = s.alt;
+        shotLink.href = s.src;
+        shotCap.textContent = s.cap;
+      });
+    });
+
+    const logs = {
+      raspi3b: `<span class="dim">[188ms]</span> [hubos-arm64] booting v2.3.0 aarch64 microkernel (EL1, board=Raspberry Pi 3B (BCM2837), dtb=0x0)
+<span class="dim">[315ms]</span> [hubos-arm64] self-test: <span class="ok">el=1 mmu=true irq=true hal=true bsp=true dtb=true alloc=true heap=true elf=true el0_svc=true hubfs=true hubfs_v2=true net_arp=true tcp_loop=true cluster=true mqtt=true ha_disc=true bus=true cap=true ipc=true port=true dirty_rect=true ui_hit=true ota_ab=true wdog=true persist=true sched=true tcb=true preempt=true preempt_ticks=3/3 ctrl=true gpio=true wifi=true audio=true input=true hid=true tablet=true kbd=true syscalls=10 boot_ms=171</span>
+<span class="dim">[315ms]</span> [hubos-arm64] clock_sync_loader: 09:00:00
+<span class="dim">[7481ms]</span> [hubos-arm64] ui ready v2.3.0 (render_ms=7142, views=5, services=9, wifi=HomeMesh-5G, mic_muted=false)
+<span class="dim">[12796ms]</span> [hubos-arm64] theme -&gt; Night (HubFS gen=3)
+<span class="dim">[21934ms]</span> [hubos-arm64] ui: settings_tab=3 (Ecosystems)`,
+      virt: `<span class="dim">[233ms]</span> [hubos-arm64] booting v2.3.0 aarch64 microkernel (EL1, board=QEMU ARM64 Virt (FDT/GICv2), dtb=0x40000000)
+<span class="dim">[296ms]</span> [hubos-virt] virtio: slots=32 blk=false(0s,rw=true) <span class="ok">inp=true gpu=true</span> net=false
+<span class="dim">[420ms]</span> [hubos-arm64] self-test: <span class="ok">el=1 mmu=true irq=true hal=true bsp=true dtb=true alloc=true heap=true elf=true el0_svc=true hubfs=true hubfs_v2=true net_arp=true tcp_loop=true cluster=true mqtt=true ha_disc=true bus=true cap=true ipc=true port=true dirty_rect=true ui_hit=true ota_ab=true wdog=true persist=true sched=true tcb=true preempt=true preempt_ticks=3/3 ctrl=true gpio=true wifi=true audio=true input=true hid=true tablet=false kbd=false syscalls=10 boot_ms=186</span>
+<span class="dim">[420ms]</span> [hubos-virt] virtio-gpu active (1280x800)
+<span class="dim">[7563ms]</span> [hubos-arm64] ui ready v2.3.0 (render_ms=7154, views=5, services=9, wifi=HomeMesh-5G, mic_muted=false)`
+    };
+    const uartLog = document.getElementById("uartLog");
+    document.querySelectorAll("[data-board]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const l = logs[btn.getAttribute("data-board")];
+        if (!l) return;
+        document.querySelectorAll("[data-board]").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        uartLog.innerHTML = l;
+      });
+    });
+  </script>
+</body>
+</html>
